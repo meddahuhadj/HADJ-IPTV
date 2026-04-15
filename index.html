@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV Nilesat Vocale</title>
+  <link rel="manifest" href="manifest.json?v=1776286673">
+  <link rel="icon" href="icon-192.png?v=1776286673">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;--surface3:#22222e;
+  --border:#2a2a38;--accent:#00e87b;--accent-dim:#00e87b22;--accent-glow:#00e87b55;
+  --danger:#ff4466;--danger-dim:#ff446622;--warning:#ffaa00;
+  --text:#e8e6f0;--text-dim:#7a788a;--text-muted:#4a485a;
+  --radius:8px;--radius-lg:14px;
+  --font-display:'Syne',sans-serif;--font-mono:'DM Mono',monospace;
+  --sidebar-w:380px;--transition:0.25s cubic-bezier(.4,0,.2,1);
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font-mono);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:0.03}
+.app{display:flex;height:100vh;width:100vw}
+.sidebar{width:var(--sidebar-w);min-width:280px;max-width:440px;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  transition:width var(--transition),min-width var(--transition);position:relative;z-index:10;overflow:hidden}
+.sidebar.collapsed{width:0;min-width:0;border:none}
+.sidebar.collapsed>*{opacity:0;pointer-events:none}
+.video-area{flex:1;position:relative;background:#000;display:flex;flex-direction:column}
+.sidebar-header{padding:20px 18px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--accent),#00b4d8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.logo svg{width:28px;height:28px;fill:var(--accent);-webkit-text-fill-color:initial}
+.voice-btn{width:100%;padding:12px 16px;background:var(--danger-dim);color:var(--danger);
+  border:1.5px solid var(--danger);border-radius:var(--radius);
+  font-family:var(--font-mono);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all var(--transition);display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.voice-btn:hover{background:var(--danger);color:#fff}
+.voice-btn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);
+  animation:pulse-border 2s infinite}
+.voice-btn.active:hover{background:var(--accent);color:var(--bg)}
+@keyframes pulse-border{0%,100%{box-shadow:0 0 0 0 var(--accent-glow)}50%{box-shadow:0 0 14px 4px var(--accent-glow)}}
+.voice-btn .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex-shrink:0}
+.voice-btn.active .dot{animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.lang-pills{display:flex;gap:6px;margin-bottom:10px}
+.lang-pill{flex:1;padding:5px 8px;border-radius:20px;background:var(--surface2);color:var(--text-dim);
+  border:1px solid var(--border);font-size:10px;cursor:pointer;text-align:center;transition:all var(--transition)}
+.lang-pill:hover{border-color:var(--text-muted);color:var(--text)}
+.lang-pill.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.voice-status{font-size:11px;color:var(--text-dim);text-align:center;padding:4px 0 8px;min-height:20px;transition:color 0.3s}
+.voice-status.heard{color:var(--accent)}
+.voice-status.error{color:var(--danger)}
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap input{width:100%;padding:10px 34px 10px 14px;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-mono);font-size:12px;
+  outline:none;transition:border-color var(--transition)}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap input::placeholder{color:var(--text-muted)}
+.search-wrap .clear-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;padding:4px;line-height:1}
+.search-wrap .clear-btn:hover{color:var(--text)}
+.tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;padding:0 8px}
+.tab-btn{flex:1;padding:10px 6px;background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--text-dim);font-family:var(--font-mono);font-size:11px;cursor:pointer;
+  transition:all var(--transition);text-align:center;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.cat-pills{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.cat-pill{padding:5px 12px;border-radius:20px;background:var(--surface2);color:var(--text-dim);
+  border:1px solid var(--border);font-size:11px;cursor:pointer;transition:all var(--transition);white-space:nowrap}
+.cat-pill:hover{border-color:var(--text-muted);color:var(--text)}
+.cat-pill.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.channel-list{flex:1;overflow-y:auto;padding:6px 8px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.channel-list::-webkit-scrollbar{width:5px}
+.channel-list::-webkit-scrollbar-track{background:transparent}
+.channel-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.ch-item{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 0;
+  border-radius:var(--radius);cursor:pointer;transition:all var(--transition);border:1px solid transparent}
+.ch-item:hover{background:var(--surface3);border-color:var(--border)}
+.ch-item.active{background:var(--accent-dim);border-color:var(--accent)}
+.ch-item .ch-icon{font-size:18px;flex-shrink:0;width:28px;text-align:center}
+.ch-item .ch-name{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-item .ch-fav{background:none;border:none;cursor:pointer;font-size:16px;padding:2px;
+  opacity:0.4;transition:opacity var(--transition)}
+.ch-item .ch-fav:hover,.ch-item .ch-fav.is-fav{opacity:1}
+.ch-item .ch-fav.is-fav{color:#ffd700}
+.ch-empty{text-align:center;padding:40px 20px;color:var(--text-muted);font-size:12px}
+.sidebar-footer{padding:10px 14px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:8px;flex-wrap:wrap}
+.sidebar-footer button{flex:1;min-width:80px;padding:8px 10px;background:var(--surface2);color:var(--text-dim);
+  border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-mono);font-size:11px;
+  cursor:pointer;transition:all var(--transition);white-space:nowrap}
+.sidebar-footer button:hover{background:var(--surface3);color:var(--text);border-color:var(--text-muted)}
+.video-container{flex:1;position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;background:#000}
+.video-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.video-overlay .placeholder{text-align:center;color:var(--text-muted)}
+.video-overlay .placeholder .big-icon{font-size:64px;margin-bottom:16px;opacity:0.3}
+.video-overlay .placeholder p{font-size:14px;font-family:var(--font-display);font-weight:600}
+.video-overlay .placeholder small{font-size:11px;display:block;margin-top:6px;opacity:0.6}
+.control-bar{background:linear-gradient(180deg,transparent,rgba(0,0,0,0.85));padding:14px 20px 16px;
+  display:flex;align-items:center;gap:14px;flex-shrink:0;position:relative;z-index:5;transition:opacity 0.3s}
+.ctrl-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:#fff;
+  border-radius:var(--radius);width:42px;height:42px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:18px;transition:all var(--transition);flex-shrink:0}
+.ctrl-btn:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.ctrl-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.volume-group{display:flex;align-items:center;gap:8px;margin-left:4px}
+.volume-group label{font-size:16px;cursor:pointer}
+.volume-slider{-webkit-appearance:none;width:100px;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
+.volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer}
+.volume-pct{font-size:11px;color:var(--text-dim);min-width:32px;text-align:right}
+.spacer{flex:1}
+.now-playing{font-size:11px;color:var(--text-dim);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.now-playing b{color:var(--accent);font-weight:6000%;transform:translateY(-50%);z-index:20;
+  background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);
+  border-radius:0 var(--radius) var(--radius) 0;width:20px;height:50px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:12px;transition:all var(--transition)}
+.toggle-sidebar:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.status-bar{background:var(--surface);border-top:1px solid var(--border);padding:6px 16px;
+  font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;flex-shrink:0;position:fixed;bottom:0;left:0;right:0;z-index:50}
+.status-bar .status-msg{color:var(--accent)}
+.voice-overlay{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:100;
+  background:var(--surface);border:1.5px solid var(--accent);border-radius:var(--radius-lg);
+  padding:16px 28px;display:none;align-items:center;gap:14px;
+  box-shadow:0}
+.toggle-sidebar{position:absolute;left:0;top:5 8px 40px rgba(0,232,123,0.15);min-width:320px;max-width:500px}
+.voice-overlay.show{display:flex}
+.voice-overlay .vo-icon{font-size:28px;animation:blink 1s infinite}
+.voice-overlay .vo-text{flex:1;font-size:14px;color:var(--text);font-weight:500}
+.voice-overlay .vo-text small{display:block;font-size:11px;color:var(--text-dim);margin-top:4px;font-weight:400}
+.voice-overlay .vo-close{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:18px;padding:4px}
+.voice-overlay .vo-close:hover{color:var(--text)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;
+  align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;
+  max-width:520px;width:90%;max-height:80vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.modal h2{font-family:var(--font-display);font-size:20px;font-weight:700;margin-bottom:18px;
+  background:linear-gradient(135deg,var(--accent),#00b4d8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.modal h3{font-size:14px;margin:16px 0 8px;color:var(--text)}
+.modal ul{padding-left:20px;margin-bottom:12px}
+.modal li{margin-bottom:6px;font-size:12px;color:var(--text-dim)}
+.modal li b{color:var(--text)}
+.modal p{font-size:12px;color:var(--text-area{height:-dim);margin-bottom:8px}
+.modal .close-modal{margin-top:20px;width:100%;padding:10px;background:var(--accent);color:var);font-family:var(--font-mono);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all var(--transition)}
+.modal .close-modal:hover{opacity:0.85}
+.kbd{display:inline-block;padding:2px 6px;background:var(--surface3);border:1px solid var(--border);
+  border-radius:4px;font-size:10px;color:var(--text-dim);font-family:var(--font-mono);margin:0 2px}
+.toast-container{position:fixed;top:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px;
+  font-size:12px;color:var(--text);animation:toastIn 0.355vh}
+  .toggle-sidebar{top:auto;bottom:0;left:50%;transform:translateX(-50%);width:50px;height:20px;border-radius:var(--radius) var(--radius) 0(--bg);
+  border:none;border-radius:var(--radiuss ease,toastOut 0.3s ease 2.7s forwards;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);max-width:340px}
+.toast.success{border-color:var(--accent);color:var(--accent)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+.toast.voice{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px)}}
+@media(max-width:768px){
+  :root{--sidebar-w:100%}
+  .app{flex-direction:column}
+  .sidebar{width:100%!important;max-width:100%;height:45vh;min-height:200px;border-right:none;border-bottom:1px solid var(--border)}
+  .sidebar.collapsed{height:0;min-height:0}
+  .video 0}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+        IPTV Nilesat
+      </div>
+      <button class="voice-btn" id="voiceBtn" onclick="Voice.toggle()">
+        <span class="dot"></span>
+        <span id="voiceBtnText">Activer la commande vocale</span>
+      </button>
+      <div class="lang-pills" id="langPills">
+        <span class="lang-pill active" data-lang="ar-SA" onclick="Voice.setLang('ar-SA',this)">Arabe</span>
+        <span class="lang-pill" data-lang="fr-FR" onclick="Voice.setLang('fr-FR',this)">Francais</span>
+        <span class="lang-pill" data-lang="en-US" onclick="Voice.setLang('en-US',this)">English</span>
+      </div>
+      <div class="voice-status" id="voiceStatus">Commande vocale: inactive</div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Rechercher une chaine..." oninput="renderChannelList()">
+        <button class="clear-btn" onclick="document.getElementById('searchInput').value='';renderChannelList()">X</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="all" onclick="switchTab('all',this)">Toutes</button>
+      <button class="tab-btn" data-tab="favorites" onclick="switchTab('favorites',this)">Favoris</button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history',this)">Historique</button>
+    </div>
+    <div class="cat-pills" id="catPills">
+      <span class="cat-pill active" data-cat="all" onclick="filterCategory('all',this)">Toutes</span>
+      <span class="cat-pill" data-cat="news" onclick="filterCategory('news',this)">Info</span>
+      <span class="cat-pill" data-cat="sport" onclick="filterCategory('sport',this)">Sport</span>
+      <span class="cat-pill" data-cat="films" onclick="filterCategory('films',this)">Films</span>
+      <span class="cat-pill" data-cat="series" onclick="filterCategory('series',this)">Series</span>
+      <span class="cat-pill" data-cat="kids" onclick="filterCategory('kids',this)">Enfants</span>
+      <span class="cat-pill" data-cat="music" onclick="filterCategory('music',this)">Musique</span>
+      <span class="cat-pill" data-cat="religion" onclick="filterCategory('religion',this)">Religion</span>
+    </div>
+    <div class="channel-list" id="channelList"></div>
+    <div class="sidebar-footer">
+      <button onclick="document.getElementById('m3uFile').click()">Charger M3U
+        <input type="file" id="m3uFile" accept=".m3u,.m3u8" style="display:none" onchange="loadM3UFile(event)">
+      </button>
+      <button onclick="refreshChannels()">Actualiser</button>
+      <button onclick="showHelp()">Aide</button>
+    </div>
+  </div>
+
+  <div class="video-area">
+    <button class="toggle-sidebar" id="toggleBtn" onclick="toggleSidebar()">&#9664;</button>
+    <div class="video-container">
+      <video id="videoPlayer" playsinline></video>
+      <div class="video-overlay" id="videoOverlay">
+        <div class="placeholder">
+          <div class="big-icon">&#128225;</div>
+          <p>Selectionnez une chaine</p>
+          <small>ou dites son nom en mode vocal</small>
+        </div>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="ctrl-btn" id="playBtn" onclick="togglePlay()" title="Espace">&#9654;</button>
+      <button class="ctrl-btn" onclick="stopPlayback()" title="S">&#9209;</button>
+      <button class="ctrl-btn" onclick="prevChannel()" title="Up">&#9198;</button>
+      <button class="ctrl-btn" onclick="nextChannel()" title="Down">&#9197;</button>
+      <div class="volume-group">
+        <label onclick="toggleMute()" id="muteIcon">&#128266;</label>
+        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80" oninput="changeVolume(this.value)">
+        <span class="volume-pct" id="volumePct">80%</span>
+      </div>
+      <div class="spacer"></div>
+      <div class="now-playing" id="nowPlaying">Aucune chaine</div>
+      <button class="ctrl-btn" onclick="togglePiP()" title="PiP">&#10063;</button>
+      <button class="ctrl-btn" onclick="toggleFullscreen()" title="F11">&#9974;</button>
+      <button class="ctrl-btn" onclick="toggleSidebar()" title="Ctrl+L">&#9630;</button>
+    </div>
+  </div>
+</div>
+
+<div class="voice-overlay" id="voiceOverlay">
+  <span class="vo-icon">&#127908;</span>
+  <div class="vo-text">
+    <div id="voTextMain">Ecoute en cours...</div>
+    <small id="voTextSub">Parlez maintenant</small>
+  </div>
+  <button class="vo-close" onclick="Voice.stop()">X</button>
+</div>
+
+<div class="status-bar">
+  <span id="statusMsg">Pret</span>
+  <span id="statusInfo"></span>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <h2>Commandes Vocales</h2>
+    <h3>Comment ca marche</h3>
+    <p>Cliquez sur le bouton vocal (ou Ctrl+V). Le micro ecoute en continu. Chaque phrase est executee automatiquement.</p>
+    <h3>Controle de lecture</h3>
+    <ul>
+      <li><b>"play" / "lecture" / "تشغيل"</b> — Lecture / Pause</li>
+      <li><b>"stop" / "arret" / "توقف"</b> — Arreter</li>
+    </ul>
+    <h3>Volume</h3>
+    <ul>
+      <li><b>"volume up" / "plus fort" / "رفع الصوت"</b> — Augmenter</li>
+      <li><b>"volume down" / "moins fort" / "خفض الصوت"</b> — Diminuer</li>
+      <li><b>"mute" / "couper le son" / "كتم"</b> — Muet</li>
+    </ul>
+    <h3>Navigation</h3>
+    <ul>
+      <li><b>"next" / "suivant" / "التالي"</b> — Chaine suivante</li>
+      <li><b>"previous" / "precedent" / "السابق"</b> — Chaine precedente</li>
+      <li><b>"full screen" / "شاشة كاملة"</b> — Plein ecran</li>
+    </ul>
+    <h3>Lancer une chaine</h3>
+    <ul>
+      <li><b>"الجزيرة"</b> ou <b>"Al Jazeera"</b></li>
+      <li><b>"France 24"</b></li>
+      <li><b>"Bein Sports"</b></li>
+    </ul>
+    <h3>Raccourcis clavier</h3>
+    <p>Espace=Play S=Stop Up/Down=Chaines F11=Plein ecran M=Muet Ctrl+L=Panneau Ctrl+V=Vocal</p>
+    <button class="close-modal" onclick="closeHelp()">Fermer</button>
+  </div>
+</div>
+
+<script>
+var DEFAULT_CHANNELS = {
+  "Al Jazeera (Arabe)":       {url:"https://live-hls-web-aja.getaj.net/AJA/index.m3u8",cat:"news"},
+  "Al Jazeera Mubasher":      {url:"https://live-hls-web-ajm.getaj.net/AJM/index.m3u8",cat:"news"},
+  "Al Jazeera English":       {url:"https://live-hls-web-aje.getaj.net/AJE/index.m3u8",cat:"news"},
+  "Al Jazeera Documentary":   {url:"https://live-hls-web-ajd.getaj.net/AJD/index.m3u8",cat:"news"},
+  "Sky News Arabia":          {url:"https://skynewsarabia.akamaized.net/hls/live/2042878/skynewsarabia/master.m3u8",cat:"news"},
+  "TRT Arabi":                {url:"https://tv-trtarabi.medya.trt.com.tr/master.m3u8",cat:"news"},
+  "France 24 Arabe":          {url:"https://static.france24.com/live/F24_AR_HI_HLS/live_web.m3u8",cat:"news"},
+  "BBC Arabic":               {url:"https://vs-cmaf-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_arabic_tv/t=3840/v=pv14/b=5070016/main.m3u8",cat:"news"},
+  "France 24 Francais":       {url:"https://static.france24.com/live/F24_FR_HI_HLS/live_web.m3u8",cat:"news"},
+  "France 24 English":        {url:"https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8",cat:"news"},
+  "TRT World":                {url:"https://tv-trtworldhd.medya.trt.com.tr/master.m3u8",cat:"news"},
+  "TRT Cocuk (Enfants)":      {url:"https://tv-trtcocuk.medya.trt.com.tr/master.m3u8",cat:"kids"}
+};
+
+var channels = {};
+var favorites = new Set(JSON.parse(localStorage.getItem("iptv_fav")||"[]"));
+var historyList = JSON.parse(localStorage.getItem("iptv_hist")||"[]");
+var currentChannel = null;
+var currentTab = "all";
+var currentCategory = "all";
+var hlsInstance = null;
+var videoEl = document.getElementById("videoPlayer");
+
+for(var n in DEFAULT_CHANNELS) channels[n] = DEFAULT_CHANNELS[n];
+renderChannelList();
+loadOnlineChannels();
+setupKeyboard();
+videoEl.volume = 0.8;
+
+function loadOnlineChannels(){
+  setStatus("Chargement...");
+  fetch("https://iptv-org.github.io/iptv/languages/ara.m3u")
+    .then(function(r){return r.text();})
+    .then(function(t){
+      var p=parseM3U(t),a=0;
+      for(var n in p) if(!channels[n]){channels[n]={url:p[n],cat:guessCat(n)};a++;}
+      renderChannelList();
+      setStatus(a+" ajoutees ("+Object.keys(channels).length+" total)");
+    })
+    .catch(function(){setStatus(Object.keys(channels).length+" chaines");});
+}
+
+function parseM3U(text){
+  var lines=text.split("\n"),r={},nm=null;
+  for(var i=0;i<lines.length;i++){
+    var t=lines[i].trim();
+    if(t.indexOf("#EXTINF:")===0){
+      var m=t.match(/tvg-name="([^"]+)"/);
+      nm=m?m[1]:((t.match(/,(.+)$/)||[])[1]||"").trim();
+    } else if(t.indexOf("http")===0&&nm){r[nm]=t;nm=null;}
+  }
+  return r;
+}
+
+function guessCat(n){
+  var s=n.toLowerCase();
+  if(/sport|bein|ssc|kass|yas/.test(s)) return "sport";
+  if(/news|jazeera|arabiya|hadath|sky|france.?24|bbc|cnbc/.test(s)) return "news";
+  if(/cinema|movie|film|fox|star|osn|max/.test(s)) return "films";
+  if(/drama|series|hbo|showtime/.test(s)) return "series";
+  if(/kids|children|cartoon|spacetoon|nick|disney|cocuk/.test(s)) return "kids";
+  if(/music|mtv|vh1|fashion/.test(s)) return "music";
+  if(/quran|islam|religious|huda|coran/.test(s)) return "religion";
+  return "general";
+}
+
+function renderChannelList(){
+  var list=document.getElementById("channelList");
+  list.innerHTML="";
+  var search=document.getElementById("searchInput").value.toLowerCase();
+  var items=[];
+  var entries=Object.entries(channels);
+  if(currentTab==="all") items=entries;
+  else if(currentTab==="favorites") items=entries.filter(function(e){return favorites.has(e[0]);});
+  else if(currentTab==="history") items=historyList.map(function(n){return [n,channels[n]];}).filter(function(e){return e[1];});
+  if(currentCategory!=="all"&&currentTab==="all") items=items.filter(function(e){return e[1].cat===currentCategory;});
+  if(search) items=items.filter(function(e){return e[0].toLowerCase().indexOf(search)>=0;});
+  if(!items.length){list.innerHTML='<div class="ch-empty">Aucune chaine</div>';return;}
+  var emojiMap={news:"📰",sport:"⚽",films:"🎬",series:"📺",kids:"🧸",music:"🎵",religion:"🕌",general:"📡"};
+  for(var i=0;i<items.length;i++){
+    var name=items[i][0], info=items[i][1];
+    var d=document.createElement("div");
+    d.className="ch-item"+(name===currentChannel?" active":"");
+    d.dataset.name=name;
+    var em=emojiMap[info.cat]||"📡";
+    d.innerHTML='<span class="ch-icon">'+em+'</span><span class="ch-name">'+esc(name)+'</span><button class="ch-fav '+(favorites.has(name)?"is-fav":"")+'" onclick="event.stopPropagation();toggleFav(\''+escA(name)+'\')" title="Favori">&#9733;</button>';
+    (function(ch){d.addEventListener("click",function(){playChannel(ch);});})(name);
+    list.appendChild(d);
+  }
+  document.getElementById("statusInfo").textContent=items.length+" chaine"+(items.length>1?"s":"");
+}
+
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function escA(s){return s.replace(/'/g,"\\'");}
+
+function playChannel(name){
+  if(!channels[name]) return;
+  var url=channels[name].url;
+  currentChannel=name;
+  historyList=historyList.filter(function(h){return h!==name;});
+  historyList.unshift(name);
+  historyList=historyList.slice(0,50);
+  saveState();
+  document.getElementById("videoOverlay").style.display="none";
+  document.getElementById("nowPlaying").innerHTML="<b>"+esc(name)+"</b>";
+  setStatus("Lecture: "+name);
+  destroyHls();
+  if(url.indexOf(".m3u8")>=0 && typeof Hls!=="undefined" && Hls.isSupported()){
+    hlsInstance=new Hls({maxBufferLength:30,liveSyncDurationCount:3});
+    hlsInstance.loadSource(url);
+    hlsInstance.attachMedia(videoEl);
+    hlsInstance.on(Hls.Events.MANIFEST_PARSED,function(){videoEl.play().catch(function(){});});
+    hlsInstance.on(Hls.Events.ERROR,function(e,d){if(d.fatal){showToast("Erreur: "+name,"error");setStatus("Erreur: "+name);}});
+  } else {
+    videoEl.src=url;
+    videoEl.play().catch(function(){});
+  }
+  var allItems=document.querySelectorAll(".ch-item");
+  for(var i=0;i<allItems.length;i++) allItems[i].classList.toggle("active",allItems[i].dataset.name===name);
+  updatePlayBtn();
+}
+
+function destroyHls(){if(hlsInstance){hlsInstance.destroy();hlsInstance=null;}}
+function togglePlay(){videoEl.paused?videoEl.play().catch(function(){}):videoEl.pause();updatePlayBtn();}
+function updatePlayBtn(){document.getElementById("playBtn").innerHTML=videoEl.paused?"&#9654;":"&#10074;&#10074;";}
+function stopPlayback(){
+  videoEl.pause();videoEl.removeAttribute("src");videoEl.load();destroyHls();currentChannel=null;
+  document.getElementById("videoOverlay").style.display="";
+  document.getElementById("nowPlaying").textContent="Aucune chaine";
+  updatePlayBtn();
+  var allItems=document.querySelectorAll(".ch-item");
+  for(var i=0;i<allItems.length;i++) allItems[i].classList.remove("active");
+  setStatus("Arrete");
+}
+function nextChannel(){var n=getVisible();var i=n.indexOf(currentChannel);if(i>=0&&i<n.length-1)playChannel(n[i+1]);}
+function prevChannel(){var n=getVisible();var i=n.indexOf(currentChannel);if(i>0)playChannel(n[i-1]);}
+function getVisible(){var r=[];var all=document.querySelectorAll(".ch-item");for(var i=0;i<all.length;i++)if(all[i].style.display!=="none")r.push(all[i].dataset.name);return r;}
+function changeVolume(v){videoEl.volume=v/100;videoEl.muted=false;document.getElementById("volumePct").textContent=v+"%";updateMuteIcon();}
+function toggleMute(){videoEl.muted=!videoEl.muted;updateMuteIcon();}
+function updateMuteIcon(){var v=videoEl.muted?0:videoEl.volume*100;document.getElementById("muteIcon").innerHTML=v===0?"🔇":v<50?"🔉":"🔊";}
+function toggleFullscreen(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(function(){});}
+function togglePiP(){try{document.pictureInPictureElement?document.exitPictureInPicture():videoEl.requestPictureInPicture();}catch(e){showToast("PiP non supporte","error");}}
+function toggleSidebar(){var sb=document.getElementById("sidebar"),btn=document.getElementById("toggleBtn");sb.classList.toggle("collapsed");btn.innerHTML=sb.classList.contains("collapsed")?"&#9654;":"&#9664;";}
+function switchTab(tab,btn){currentTab=tab;var all=document.querySelectorAll(".tab-btn");for(var i=0;i<all.length;i++)all[i].classList.remove("active");btn.classList.add("active");renderChannelList();}
+function filterCategory(cat,pill){currentCategory=cat;var all=document.querySelectorAll(".cat-pill");for(var i=0;i<all.length;i++)all[i].classList.remove("active");pill.classList.add("active");renderChannelList();}
+function toggleFav(n){if(favorites.has(n)){favorites.delete(n);showToast("Retire: "+n);}else{favorites.add(n);showToast("Ajoute: "+n,"success");}saveState();renderChannelList();}
+function loadM3UFile(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){var p=parseM3U(ev.target.result);var a=0;for(var n in p){channels[n]={url:p[n],cat:guessCat(n)};a++;}renderChannelList();showToast(a+" chaines chargees","success");setStatus(Object.keys(channels).length+" chaines");};r.readAsText(f);e.target.value="";}
+function refreshChannels(){renderChannelList();loadOnlineChannels();showToast("Actualisation...");}
+function showHelp(){document.getElementById("helpModal").classList.add("show");}
+function closeHelp(){document.getElementById("helpModal").classList.remove("show");}
+document.getElementById("helpModal").addEventListener("click",function(e){if(e.target===e.currentTarget)closeHelp();});
+function setStatus(msg){document.getElementById("statusMsg").textContent=msg;}
+function showToast(msg,type){var c=document.getElementById("toastContainer");var t=document.createElement("div");t.className="toast"+(type?" "+type:"");t.textContent=msg;c.appendChild(t);setTimeout(function(){t.remove();},3000);}
+function saveState(){localStorage.setItem("iptv_fav",JSON.stringify(Array.from(favorites)));localStorage.setItem("iptv_hist",JSON.stringify(historyList));}
+
+videoEl.addEventListener("play",updatePlayBtn);
+videoEl.addEventListener("pause",updatePlayBtn);
+videoEl.addEventListener("volumechange",function(){
+  document.getElementById("volumeSlider").value=videoEl.muted?0:videoEl.volume*100;
+  document.getElementById("volumePct").textContent=Math.round(videoEl.volume*100)+"%";
+  updateMuteIcon();
+});
+
+function setupKeyboard(){
+  document.addEventListener("keydown",function(e){
+    if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+    switch(e.key){
+      case " ":e.preventDefault();togglePlay();break;
+      case "s":case "S":stopPlayback();break;
+      case "ArrowDown":e.preventDefault();nextChannel();break;
+      case "ArrowUp":e.preventDefault();prevChannel();break;
+      case "f":case "F":if(!e.ctrlKey)toggleFullscreen();break;
+      case "m":case "M":if(!e.ctrlKey)toggleMute();break;
+      case "F11":e.preventDefault();toggleFullscreen();break;
+      case "Escape":if(document.fullscreenElement)document.exitFullscreen();closeHelp();break;
+      case "l":case "L":if(e.ctrlKey){e.preventDefault();toggleSidebar();}break;
+      case "v":case "V":if(e.ctrlKey){e.preventDefault();Voice.toggle();}break;
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VOICE — ECOUTE EN CONTINU
+//  Une seule instance SR, jamais recreee
+//  getUserMedia une seule fois pour capturer le micro
+//  onend redemarre la meme instance sans popup
+// ═══════════════════════════════════════════════════════════════
+
+var Voice = {
+  rec: null,            // instance unique SpeechRecognition
+  active: false,        // mode ecoute active ?
+  lang: "ar-SA",        // langue courante
+  micStream: null,      // flux micro getUserMedia
+  restarting: false,    // eviter les demarrages doubles
+
+  toggle: function(){
+    if(this.active) this.stop();
+    else this.start();
+  },
+
+  // ── Demander le micro UNE FOIS via getUserMedia ──
+  requestMic: function(callback){
+    var self = this;
+
+    // Si deja autorise, on passe direct
+    if(self.micStream){
+      callback(true);
+      return;
+    }
+
+    // Verifier si la permission est deja accordee (sans popup)
+    if(navigator.permissions){
+      navigator.permissions.query({name:"microphone"}).then(function(result){
+        if(result.state === "granted"){
+          // Permission deja accordee, getUserMedia ne redemandera pas
+          self.getUserMedia(callback);
+        } else {
+          // Premiere fois ou refuse, getUserMedia affichera le popup
+          self.getUserMedia(callback);
+        }
+      }).catch(function(){
+        // permissions.query non supporte, on essaie direct
+        self.getUserMedia(callback);
+      });
+    } else {
+      self.getUserMedia(callback);
+    }
+  },
+
+  getUserMedia: function(callback){
+    var self = this;
+    navigator.mediaDevices.getUserMedia({audio:true})
+      .then(function(stream){
+        self.micStream = stream;
+        callback(true);
+      })
+      .catch(function(){
+        self.setStatus("Micro refuse","error");
+        showToast("Autorisez le micro","error");
+        callback(false);
+      });
+  },
+
+  start: function(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){
+      this.setStatus("Navigateur non compatible","error");
+      showToast("Utilisez Chrome ou Edge","error");
+      return;
+    }
+
+    var self = this;
+
+    // Etape 1 : demander le micro
+    this.requestMic(function(ok){
+      if(!ok) return;
+
+      self.active = true;
+      self.updateUI();
+
+      // Etape 2 : creer l'instance SR UNE SEULE FOIS
+      if(!self.rec){
+        self.rec = new SR();
+        self.rec.continuous = true;       // ecoute en continu
+        self.rec.interimResults = true;   // resultats intermediaires
+        self.rec.maxAlternatives = 1;
+        self.rec.lang = self.lang;
+        self.setupEvents();
+      }
+
+      self.rec.lang = self.lang;
+
+      // Etape 3 : demarrer
+      self.startRecognition();
+    });
+  },
+
+  startRecognition: function(){
+    if(!this.rec || !this.active) return;
+    if(this.restarting) return;
+    this.restarting = true;
+
+    var self = this;
+    try {
+      this.rec.start();
+    } catch(e){
+      // Si "already started", on attend la fin
+      if(e.message && e.message.indexOf("already") >= 0){
+        // Le recognition tourne deja, on ne fait rien
+      } else {
+        // Erreur reelle, on attend un peu et on reessaie
+        setTimeout(function(){
+          self.restarting = false;
+          if(self.active){
+            try{ self.rec.start(); }catch(e2){}
+          }
+        }, 300);
+      }
+    }
+
+    setTimeout(function(){ self.restarting = false; }, 500);
+  },
+
+  stop: function(){
+    this.active = false;
+    this.restarting = false;
+
+    // Arreter la reconnaissance mais garder l'instance et le micro
+    if(this.rec){
+      try{ this.rec.stop(); }catch(e){}
+    }
+
+    this.updateUI();
+    this.setStatus("Commande vocale: inactive");
+    document.getElementById("voiceOverlay").classList.remove("show");
+  },
+
+  setupEvents: function(){
+    var self = this;
+    var r = this.rec;
+
+    r.onstart = function(){
+      self.setStatus("Ecoute en continu...","heard");
+      self.showOverlay("Ecoute en cours...", "Parlez a tout moment");
+    };
+
+    r.onresult = function(event){
+      var finalText = "";
+      var interimText = "";
+
+      for(var i = event.resultIndex; i < event.results.length; i++){
+        var result = event.results[i];
+        if(result.isFinal){
+          finalText += result[0].transcript;
+        } else {
+          interimText += result[0].transcript;
+        }
+      }
+
+      if(interimText){
+        self.showOverlay('"'+interimText.trim()+'"', "En cours...");
+      }
+
+      if(finalText.trim()){
+        self.showOverlay('"'+finalText.trim()+'"', "Execution...");
+        self.processCommand(finalText.trim());
+      }
+    };
+
+    r.onend = function(){
+      // ── REDÉMARRER LA MÊME INSTANCE ──
+      // Comme getUserMedia garde le micro ouvert,
+      // le redémarrage ne redemande PAS la permission
+      if(self.active){
+        setTimeout(function(){
+          if(self.active){
+            try{
+              self.rec.start();
+            } catch(e){
+              // Si echec, on reessaie une fois
+              setTimeout(function(){
+                if(self.active){
+                  try{ self.rec.start(); }catch(e2){
+                    self.setStatus("Erreur redemarrage","error");
+                  }
+                }
+              }, 500);
+            }
+          }
+        }, 100);
+      }
+    };
+
+    r.onerror = function(event){
+      var err = event.error;
+
+      if(err === "no-speech"){
+        // Normal en continu, on ne fait rien
+        self.setStatus("Ecoute en continu...","heard");
+      } else if(err === "aborted"){
+        // Arret volontaire, normal
+      } else if(err === "not-allowed"){
+        self.setStatus("Micro refuse","error");
+        showToast("Autorisez le micro","error");
+        self.stop();
+      } else if(err === "audio-capture"){
+        self.setStatus("Aucun micro detecte","error");
+        self.stop();
+      } else if(err === "network"){
+        self.setStatus("Erreur reseau","error");
+        showToast("Connexion internet requise","error");
+      } else {
+        self.setStatus("Erreur: "+err,"error");
+      }
+    };
+
+    r.onspeechstart = function(){
+      self.setStatus("Parole detectee...","heard");
+    };
+
+    r.onspeechend = function(){
+      self.setStatus("Traitement...","heard");
+    };
+  },
+
+  processCommand: function(rawText){
+    var normalized = this.normalize(rawText);
+    if(!normalized) return;
+
+    var cmds = [
+      {re: /^(play|lecture|jouer|تشغيل|شغل|شغلي|ابدأ|commence)$/i,
+       fn: function(){togglePlay();showToast(videoEl.paused?"Pause":"Lecture","voice");},
+       label: videoEl.paused?"Lecture":"Pause"},
+      {re: /^(stop|arret|arrete|arrêt|arrête|توقف|وقف|اوقف|اسكت|خلاص)$/i,
+       fn: function(){stopPlayback();showToast("Arrete","voice");},
+       label: "Arret"},
+      {re: /^(volume.?up|augment|plus.?fort|monte|son|رفع الصوت|اعلي|علي|زيادة|زود)$/i,
+       fn: function(){var v=Math.min(100,videoEl.volume*100+15);changeVolume(v);document.getElementById("volumeSlider").value=v;showToast("Volume: "+Math.round(v)+"%","voice");},
+       label: "Volume +"},
+      {re: /^(volume.?down|baiss|moins.?fort|descend|خفض الصوت|انزل|نزل|قلل)$/i,
+       fn: function(){var v=Math.max(0,videoEl.volume*100-15);changeVolume(v);document.getElementById("volumeSlider").value=v;showToast("Volume: "+Math.round(v)+"%","voice");},
+       label: "Volume -"},
+      {re: /^(mute|muet|couper.?son|كتم|صامت|بدون.?صوت|ساكت)$/i,
+       fn: function(){toggleMute();showToast(videoEl.muted?"Muet":"Son","voice");},
+       label: "Muet"},
+      {re: /^(next|suivant|التالي|بعده|التالية|اللي.?بعده|prochaine)$/i,
+       fn: function(){nextChannel();if(currentChannel)showToast(currentChannel,"voice");},
+       label: "Suivant"},
+      {re: /^(previous|précédent|precedent|السابق|قبله|السابقة|لي.?قبله|avant)$/i,
+       fn: function(){prevChannel();if(currentChannel)showToast(currentChannel,"voice");},
+       label: "Precedent"},
+      {re: /^(full.?screen|plein.?écran|ecran.?complet|شاشة.?كاملة|كبير|تكبير|فل)$/i,
+       fn: function(){toggleFullscreen();showToast("Plein ecran","voice");},
+       label: "Plein ecran"}
+    ];
+
+    for(var c=0;c<cmds.length;c++){
+      if(cmds[c].re.test(normalized)){
+        cmds[c].fn();
+        this.setStatus(cmds[c].label,"heard");
+        this.showOverlay(cmds[c].label, '"'+rawText+'"');
+        return;
+      }
+    }
+
+    // Recherche de chaine
+    var bestMatch = null;
+    var bestScore = 0;
+    var chNames = Object.keys(channels);
+
+    for(var i=0;i<chNames.length;i++){
+      var chName = chNames[i];
+      var chNorm = this.normalize(chName);
+      if(!chNorm) continue;
+
+      if(chNorm === normalized){
+        bestMatch = chName;
+        bestScore = 1;
+        break;
+      }
+
+      if(chNorm.indexOf(normalized)>=0 || normalized.indexOf(chNorm)>=0){
+        var s = Math.min(chNorm.length,normalized.length)/Math.max(chNorm.length,normalized.length);
+        if(s > bestScore){bestScore=s;bestMatch=chName;}
+      }
+
+      var sw = normalized.split(/\s+/).filter(function(w){return w.length>1;});
+      var nw = chNorm.split(/\s+/).filter(function(w){return w.length>1;});
+      var wm = 0;
+      for(var a=0;a<sw.length;a++){
+        for(var b=0;b<nw.length;b++){
+          if(nw[b].indexOf(sw[a])>=0 || sw[a].indexOf(nw[b])>=0){wm++;break;}
+        }
+      }
+      if(nw.length>0 && sw.length>0){
+        var ws = wm/Math.max(sw.length,nw.length);
+        if(ws > bestScore){bestScore=ws;bestMatch=chName;}
+      }
+    }
+
+    if(bestMatch && bestScore >= 0.2){
+      playChannel(bestMatch);
+      this.setStatus(bestMatch,"heard");
+      this.showOverlay(bestMatch, '"'+rawText+'"');
+      showToast("-> "+bestMatch,"voice");
+    } else {
+      this.setStatus("Non reconnu","error");
+      this.showOverlay("Non reconnu", '"'+rawText+'"');
+      showToast("Non reconnu: "+rawText,"error");
+    }
+  },
+
+  normalize: function(text){
+    var t = text.toLowerCase().trim();
+
+    var pfx = [
+      "افتحلي","افتح","شغلي","شغل","اريد اشاهد","اريد","بدي","اعطيني","وريني",
+      "قناة ","قناة","عايز اشوف","عايز",
+      "open","play","show","channel","watch","regarder","ouvre","ouvrir","mets","met",
+      "allume","je veux","donne moi","lance","lancer"
+    ];
+    pfx.sort(function(a,b){return b.length-a.length;});
+    for(var p=0;p<pfx.length;p++){
+      if(t.indexOf(pfx[p])===0){t=t.slice(pfx[p].length).trim();break;}
+    }
+
+    t = t.replace(/[\u064B-\u065F\u0670]/g,"");
+    t = t.replace(/[أإآٱ]/g,"ا");
+    t = t.replace(/ة/g,"ه");
+    t = t.replace(/ى/g,"ي");
+    t = t.replace(/ؤ/g,"و");
+    t = t.replace(/ئ/g,"ي");
+    t = t.replace(/[\u0640]/g,"");
+    var an = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
+    t = t.replace(/[٠-٩]/g, function(d){return an[d]||d;});
+    try{t = t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}
+    t = t.replace(/[^\w\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g," ");
+    t = t.replace(/\s+/g," ").trim();
+    return t;
+  },
+
+  setLang: function(code, el){
+    this.lang = code;
+    var all = document.querySelectorAll(".lang-pill");
+    for(var i=0;i<all.length;i++) all[i].classList.remove("active");
+    if(el) el.classList.add("active");
+    if(this.rec) this.rec.lang = code;
+    var labels = {ar:"Arabe",fr:"Francais",en:"English"};
+    showToast("Langue: "+(labels[code.slice(0,2)]||code),"voice");
+  },
+
+  updateUI: function(){
+    var btn = document.getElementById("voiceBtn");
+    var txt = document.getElementById("voiceBtnText");
+    if(this.active){
+      btn.classList.add("active");
+      txt.textContent = "Ecoute continue... (cliquez pour arreter)";
+    } else {
+      btn.classList.remove("active");
+      txt.textContent = "Activer la commande vocale";
+    }
+  },
+
+  setStatus: function(msg, type){
+    var el = document.getElementById("voiceStatus");
+    el.textContent = msg;
+    el.className = "voice-status" + (type ? " "+type : "");
+  },
+
+  showOverlay: function(main, sub){
+    var ov = document.getElementById("voiceOverlay");
+    document.getElementById("voTextMain").textContent = main;
+    document.getElementById("voTextSub").textContent = sub || "";
+    ov.classList.add("show");
+    clearTimeout(this._ovt);
+    this._ovt = setTimeout(function(){ov.classList.remove("show");}, 3000);
+  }
+};
+</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js?v=1776286673').then(reg => {
+        console.log('SW registered');
+        reg.update();
+      }).catch(err => console.log('SW error'));
+    }
+  </script>
+</body>
+</html>
